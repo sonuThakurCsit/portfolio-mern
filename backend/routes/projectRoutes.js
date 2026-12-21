@@ -1,18 +1,16 @@
 const express = require('express');
 const {
-  getProfile,
-  updateProfile,
-  uploadPhoto,
-  uploadResume,
-} = require('../controllers/profileController');
+  getProjects,
+  createProject,
+  deleteProject,
+} = require('../controllers/projectController');
 const { protect } = require('../middleware/authMiddleware');
 const upload = require('../middleware/uploadMiddleware');
 
 const router = express.Router();
 
-router.get('/', getProfile);
-router.put('/', protect, updateProfile);
-router.post('/photo', protect, upload.single('photo'), uploadPhoto);
-router.post('/resume', protect, upload.single('resume'), uploadResume);
+router.get('/', getProjects);
+router.post('/', protect, upload.single('image'), createProject);
+router.delete('/:id', protect, deleteProject);
 
 module.exports = router;

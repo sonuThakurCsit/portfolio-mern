@@ -11,6 +11,7 @@ const getProfile = async (req, res) => {
     }
     res.json(profile);
   } catch (error) {
+    console.error('Get profile error:', error);
     res.status(500).json({ message: 'Failed to fetch profile', error: error.message });
   }
 };
@@ -40,7 +41,7 @@ const updateProfile = async (req, res) => {
 
     if (req.body.socialLinks) {
       profile.socialLinks = {
-        ...profile.socialLinks.toObject(),
+        ...(profile.socialLinks?.toObject ? profile.socialLinks.toObject() : profile.socialLinks),
         ...req.body.socialLinks,
       };
     }
@@ -48,6 +49,7 @@ const updateProfile = async (req, res) => {
     await profile.save();
     res.json({ message: 'Profile updated', profile });
   } catch (error) {
+    console.error('Update profile error:', error);
     res.status(500).json({ message: 'Failed to update profile', error: error.message });
   }
 };
@@ -55,7 +57,7 @@ const updateProfile = async (req, res) => {
 // POST /api/profile/photo (admin, field: photo)
 const uploadPhoto = async (req, res) => {
   try {
-    if (!req.file) {
+    if (!req.file || !req.file.buffer) {
       return res.status(400).json({ message: 'Please select a photo file' });
     }
 
@@ -63,7 +65,7 @@ const uploadPhoto = async (req, res) => {
     if (!profile) profile = new Profile();
 
     if (profile.photoPublicId) {
-      await cloudinary.uploader.destroy(profile.photoPublicId);
+      await cloudinary.uploader.destroy(profile.photoPublicId).catch(() => {});
     }
 
     const result = await uploadBufferToCloudinary(req.file.buffer, {
@@ -77,6 +79,7 @@ const uploadPhoto = async (req, res) => {
 
     res.json({ message: 'Photo updated', photoUrl: profile.photoUrl, profile });
   } catch (error) {
+    console.error('Photo upload error:', error);
     res.status(500).json({ message: 'Photo upload failed', error: error.message });
   }
 };
@@ -84,7 +87,7 @@ const uploadPhoto = async (req, res) => {
 // POST /api/profile/resume (admin, field: resume)
 const uploadResume = async (req, res) => {
   try {
-    if (!req.file) {
+    if (!req.file || !req.file.buffer) {
       return res.status(400).json({ message: 'Please select a PDF resume' });
     }
 
@@ -92,13 +95,15 @@ const uploadResume = async (req, res) => {
     if (!profile) profile = new Profile();
 
     if (profile.resumePublicId) {
-      await cloudinary.uploader.destroy(profile.resumePublicId, { resource_type: 'raw' });
+      await cloudinary.uploader
+        .destroy(profile.resumePublicId, { resource_type: 'raw' })
+        .catch(() => {});
     }
 
     const result = await uploadBufferToCloudinary(req.file.buffer, {
       folder: 'mern-portfolio/resume',
       resource_type: 'raw',
-      public_id: `resume_${Date.now()}.pdf`,
+      public_id: `resume_${Date.now()}`,
     });
 
     profile.resumeUrl = result.secure_url;
@@ -107,9 +112,11 @@ const uploadResume = async (req, res) => {
 
     res.json({ message: 'Resume updated', resumeUrl: profile.resumeUrl, profile });
   } catch (error) {
+    console.error('Resume upload error:', error);
     res.status(500).json({ message: 'Resume upload failed', error: error.message });
   }
 };
+
 
 module.exports = {
   getProfile,
